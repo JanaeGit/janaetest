@@ -2,7 +2,7 @@
 
 Separate secure-by-default Webflow Cloud Next.js application for **nonclinical website administration**, intentionally independent from the existing production `tropic-west-booking` Worker. The production booking branch stays untouched.
 
-Features: server-side staff login, signed HttpOnly cookie, same-origin mutation checking, shared nonclinical tasks/notes/documents via Webflow Cloud KV, Webflow CMS blog draft/updated/publish operations, upload asset to the existing Webflow library, SEO metadata editing for static pages, media browsing, analytics links, and authenticated content navigation. The app makes no calls to the booking Worker and stores no patient information.
+Features: server-side staff login, signed HttpOnly cookie, same-origin mutation checking, IP-based login throttling using Webflow Cloud KV, shared nonclinical tasks/notes/documents via Webflow Cloud KV, Webflow CMS blog draft/updated/publish operations, upload asset to the existing Webflow library, SEO metadata editing for static pages, media browsing, analytics links, and authenticated content navigation. The app makes no calls to the booking Worker and stores no patient information.
 
 ## Required Webflow Cloud secret variables
 
