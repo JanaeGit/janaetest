@@ -2,7 +2,7 @@
 
 Separate secure-by-default Webflow Cloud Next.js application for **nonclinical website administration**, intentionally independent from the existing production `tropic-west-booking` Worker. The production booking branch stays untouched.
 
-Features: server-side staff login, signed HttpOnly cookie, same-origin mutation checking, Webflow CMS blog draft/updated/publish operations, upload asset to the existing Webflow library, SEO metadata editing for static pages, media browsing, analytics links, and authenticated content navigation. The app makes no calls to the booking Worker and stores no patient information.
+Features: server-side staff login, signed HttpOnly cookie, same-origin mutation checking, shared nonclinical tasks/notes/documents via Webflow Cloud KV, Webflow CMS blog draft/updated/publish operations, upload asset to the existing Webflow library, SEO metadata editing for static pages, media browsing, analytics links, and authenticated content navigation. The app makes no calls to the booking Worker and stores no patient information.
 
 ## Required Webflow Cloud secret variables
 
@@ -27,3 +27,5 @@ Webflow Cloud integrates GitHub and compiles Next.js; it supplies its own Worker
 - Native page headings and page SEO can be edited in Webflow directly. The Webflow Data API does **not** support editing all primary-locale Designer elements/HTML embeds as if they were CMS fields; leave those edits in the Webflow Designer until converted to CMS-driven components. This app links staff directly to that editor rather than pretending to edit unexposed sections.
 - Clinical appointments, allergy histories, protected health data, and staff clinical notes are outside this app and remain untouched.
 - The code has been built and committed for review, but a successful live deployment and backend connectivity must be verified before describing it as fully operational.
+
+The `PORTAL_KV` binding declared in `wrangler.json` automatically provisions storage for nonclinical tasks, notes, and documents on Webflow Cloud. Do not store protected patient details in this KV namespace.

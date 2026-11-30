@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tropic-west-staff-console",
+  "compatibility_date": "2026-11-30",
+  "kv_namespaces": [
+    {
+      "binding": "PORTAL_KV"
+    }
+  ]
+}

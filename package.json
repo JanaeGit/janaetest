@@ -1,9 +1,21 @@
 {
-  "name":"tropic-west-staff-console",
-  "version":"1.0.0",
-  "private":true,
-  "type":"module",
-  "scripts":{"dev":"next dev","build":"next build","start":"next start","check":"node --check lib/security.mjs && node --check lib/webflow.mjs"},
-  "dependencies":{"next":"^16.1.0","react":"^19.2.0","react-dom":"^19.2.0"},
-  "engines":{"node":">=22"}
+  "name": "tropic-west-staff-console",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "node --check lib/security.mjs && node --check lib/webflow.mjs"
+  },
+  "dependencies": {
+    "next": "^16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@opennextjs/cloudflare": "^1.20.19"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }
