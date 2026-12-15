@@ -1,5 +1,5 @@
 const SERVICES = new Set(["Consultation","Med Spa Services","SkinPen","XERF","DAXXIFY","Weight Loss","ACCUFIT","Primary Care"]);
-const CONSULTATION_TOPICS = new Set(["SkinPen","DAXXIFY","Dermal Fillers","Weight Management","Primary Care","XERF","ACCUFIT","Not sure / Multiple services"]);
+const CONSULTATION_TOPICS = new Set(["Med Spa Services","SkinPen","XERF","DAXXIFY","Weight Loss","ACCUFIT","Primary Care","Not sure / Multiple services"]);
 const JSONHEAD={"Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers:{...JSONHEAD,...headers}});
 const pad=x=>String(x).padStart(2,"0");
