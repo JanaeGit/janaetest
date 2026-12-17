@@ -1,2 +1,2 @@
-import {hasSession,noStore,setupStatus} from '../../../lib/security.mjs';
-export async function GET(request){return noStore({authenticated:await hasSession(request),email:'nurse@tropicwesthealth.com',...setupStatus()})}
+import {sessionEmail,noStore,setupStatus} from '../../../lib/security.mjs'
+export async function GET(request){const email=await sessionEmail(request);return noStore({authenticated:!!email,email,...setupStatus()})}
