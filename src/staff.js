@@ -1,3 +1,4 @@
+const portalKey='fvg7bXtGIxgr-1-N1nrl9C_qHMM1jNYyUyo1d1gC__c'
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 const day=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
 const stamp=s=>typeof s==='string'&&s.length===16&&day(s.slice(0,10))&&/T([01]\d|2[0-3]):[0-5]\d$/.test(s)
@@ -16,11 +17,12 @@ async function authorized(req,e,future){
  let b,actor
  try{
  const {raw,proof}=await req.json()
- if(typeof raw!=='string'||raw.length>4096||typeof proof?.signature!=='string'||!/^[a-f0-9]{64}$/.test(proof.signature)||!Number.isSafeInteger(proof.stamp)||Math.abs(Date.now()-proof.stamp)>30000||typeof proof.nonce!=='string'||!/^[-a-f0-9]{36}$/.test(proof.nonce))return deny()
+ if(typeof raw!=='string'||raw.length>4096||typeof proof?.signature!=='string'||!/^[a-f0-9]{128}$/.test(proof.signature)||!Number.isSafeInteger(proof.stamp)||Math.abs(Date.now()-proof.stamp)>30000||typeof proof.nonce!=='string'||!/^[-a-f0-9]{36}$/.test(proof.nonce))return deny()
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('')
  const {nonce,stamp,signature}=proof
- const check=await fetch('https://tropicwesthealth.com/staff-admin/api/appointments',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({digest,nonce,stamp,signature})})
- if(!check.ok||(await check.json()).verified!==signature||Math.abs(Date.now()-stamp)>30000)return deny()
+ const key=await crypto.subtle.importKey('jwk',{kty:'OKP',crv:'Ed25519',x:portalKey},'Ed25519',false,['verify'])
+ const bytes=Uint8Array.from(signature.match(/../g),v=>parseInt(v,16))
+ if(!await crypto.subtle.verify('Ed25519',key,bytes,new TextEncoder().encode('twh:appointments:v2|'+digest+'|'+stamp+'|'+nonce)))return deny()
  b=JSON.parse(raw)
  if(b.action==='status'&&!['Janae','Monica'].includes(b.staff))return json({error:'Choose your name.'},400)
  actor=b.action==='status'?b.staff+' (self-reported, shared login)':'Shared clinic account'
