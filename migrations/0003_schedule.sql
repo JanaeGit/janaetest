@@ -44,3 +44,5 @@ WHEN NEW.status!='cancelled' BEGIN
  SELECT 1 FROM hours WHERE day=CAST(strftime('%w',NEW.date) AS INTEGER)
  AND NEW.time>=printf('%02d:00',opens) AND NEW.time<printf('%02d:00',closes) AND substr(NEW.time,3)=':00');
 END;
+CREATE TABLE used_grants(nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE INDEX grant_expiry ON used_grants(expires);

@@ -1,25 +1,38 @@
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
-async function identity(req,e){
- const key=e.BOOKING_BRIDGE_SECRET
- if(!key||key.length<32||req.method!=='POST'||req.headers.has('origin'))return
- const sig=req.headers.get('x-signature'),stamp=req.headers.get('x-time'),actor=req.headers.get('x-actor')
- if(!/^[a-f0-9]{64}$/.test(sig)||!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>30000||!actor)return
- const enc=new TextEncoder()
- const k=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:'SHA-256'},false,['verify'])
- if(await crypto.subtle.verify('HMAC',k,Uint8Array.from(sig.match(/../g),x=>parseInt(x,16)),enc.encode(stamp+'|'+actor+'|'+await req.clone().text())))return decodeURIComponent(actor)
-}
 const day=d=>typeof d==='string'&&/^20\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)
 const stamp=s=>typeof s==='string'&&s.length===16&&day(s.slice(0,10))&&/T([01]\d|2[0-3]):[0-5]\d$/.test(s)
 export async function staff(req,e,url,future){
- let actor
- try{actor=await identity(req,e)}catch{}
- if(!actor)return json({error:'Access denied'},403)
+ const origin=req.headers.get('Origin')
+ if(!['https://tropicwesthealth.com','https://www.tropicwesthealth.com'].includes(origin))return json({},403)
+ const headers={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'}
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
+ const r=await authorized(req,e,future)
+ for(const [key,value] of Object.entries(headers))r.headers.set(key,value)
+ return r
+}
+async function authorized(req,e,future){
+ const deny=()=>json({error:'Request expired or not authorized. Refresh and retry.'},403)
+ if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json')return deny()
+ let b,actor
+ try{
+ const {raw,proof}=await req.json()
+ if(typeof raw!=='string'||raw.length>4096||typeof proof?.signature!=='string'||!/^[a-f0-9]{64}$/.test(proof.signature)||!Number.isSafeInteger(proof.stamp)||Math.abs(Date.now()-proof.stamp)>30000||typeof proof.nonce!=='string'||!/^[-a-f0-9]{36}$/.test(proof.nonce))return deny()
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('')
+ const {nonce,stamp,signature}=proof
+ const check=await fetch('https://tropicwesthealth.com/staff-admin/api/appointments',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({digest,nonce,stamp,signature})})
+ if(!check.ok||(await check.json()).verified!==signature||Math.abs(Date.now()-stamp)>30000)return deny()
+ b=JSON.parse(raw)
+ if(b.action==='status'&&!['Janae','Monica'].includes(b.staff))return json({error:'Choose your name.'},400)
+ actor=b.action==='status'?b.staff+' (self-reported, shared login)':'Shared clinic account'
+ await e.DB.prepare('DELETE FROM used_grants WHERE expires < ?').bind(Date.now()-60000).run()
+ const used=await e.DB.prepare('INSERT OR IGNORE INTO used_grants VALUES(?,?)').bind(nonce,stamp+30000).run()
+ if(!used.meta.changes)return deny()
+ }catch{return deny()}
  const db=e.DB,sql=(q,...args)=>args.length?db.prepare(q).bind(...args):db.prepare(q)
  const rows=async(...args)=>(await sql(...args).all()).results
  const invalid=()=>json({error:'Check dates, hours and status.'},400)
  try{
-  if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json')return json({},403)
- const b=await req.json(),{action,id,status,date,time,revision,starts,ends,reason}=b
+ const {action,id,status,date,time,revision,starts,ends,reason}=b
  if(action==='list'){
  if(!day(b.from)||!day(b.to)||b.from>b.to||Date.parse(b.to)-Date.parse(b.from)>366*86400000)return invalid()
  return json({actor,visits:await rows('SELECT * FROM appointments WHERE date BETWEEN ? AND ? ORDER BY date,time',b.from,b.to),
